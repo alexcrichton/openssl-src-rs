@@ -680,12 +680,6 @@ impl Build {
             if let Some(ref flag) = prefix_map {
                 gnumakefile.push_str(&format!("CPPFLAGS += {flag}\n"));
             }
-            // The default MODULESDIR is under the prefix, which is the build
-            // directory. Scoped to objects so installdata.pm, and with it the
-            // pkg-config and CMake files, keeps the install dir.
-            if !target.contains("windows") {
-                gnumakefile.push_str("%.o: MODULESDIR = /usr/local/lib/ossl-modules\n");
-            }
             let path = inner_dir.join("GNUmakefile");
             fs::write(&path, gnumakefile).map_err(|e| format!("{}: {e}", path.display()))?;
 
