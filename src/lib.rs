@@ -454,6 +454,22 @@ impl Build {
             configure.env("CC", cc_env);
             let path = compiler.path().to_str().ok_or("compiler path")?;
 
+            // Debug info records the build directory; remap it if the compiler
+            // can. Configure's flags are embedded in libcrypto as
+            // OpenSSL_version(OPENSSL_CFLAGS), which would put the directory back,
+            // so they are left out with no-buildinfo-cflags (OpenSSL 4.2+).
+            let dir = fs::canonicalize(&inner_dir).ok();
+            if let Some(dir) = dir.as_deref().and_then(Path::to_str) {
+                let flag = format!("-ffile-prefix-map={dir}=.");
+                if dir
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "/._+-".contains(c))
+                    && cc.is_flag_supported(&flag).unwrap_or(false)
+                {
+                    configure.arg("no-buildinfo-cflags").arg(flag);
+                }
+            }
+
             // Both `cc::Build` and `./Configure` take into account
             // `CROSS_COMPILE` environment variable. So to avoid double
             // prefix, we unset `CROSS_COMPILE` for `./Configure`.
@@ -645,12 +661,17 @@ impl Build {
         configure.current_dir(&inner_dir);
         self.run_command(configure, "configuring OpenSSL build")?;
 
+        // Without SOURCE_DATE_EPOCH OpenSSL embeds the current time in the library.
+        println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
+        let source_date_epoch = env::var_os("SOURCE_DATE_EPOCH").unwrap_or_else(|| "0".into());
+
         // On MSVC we use `nmake.exe` with a slightly different invocation, so
         // have that take a different path than the standard `make` below.
         if target.contains("msvc") {
             let mut build =
                 cc::windows_registry::find(target, "nmake.exe").ok_or("failed to find nmake")?;
             build.arg("build_libs").current_dir(&inner_dir);
+            build.env("SOURCE_DATE_EPOCH", &source_date_epoch);
             self.run_command(build, "building OpenSSL")?;
 
             let mut install =
@@ -679,6 +700,12 @@ impl Build {
                 build.env("CROSS_SDK", components[1]);
             }
 
+            build.env("SOURCE_DATE_EPOCH", &source_date_epoch);
+            // Apple's ar and ranlib record each member's mtime unless this is set.
+            if target.contains("apple") {
+                build.env("ZERO_AR_DATE", "1");
+            }
+
             self.run_command(build, "building OpenSSL")?;
 
             let mut install = self.cmd_make()?;
@@ -686,6 +713,10 @@ impl Build {
                 .arg("install_dev")
                 .arg(format!("DESTDIR={destdir}"))
                 .current_dir(&inner_dir);
+            // install_dev runs ranlib again on the installed archives.
+            if target.contains("apple") {
+                install.env("ZERO_AR_DATE", "1");
+            }
             self.run_command(install, "installing OpenSSL")?;
         }
 
