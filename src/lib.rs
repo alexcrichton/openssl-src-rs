@@ -437,7 +437,6 @@ impl Build {
         };
 
         let mut ios_isysroot: std::option::Option<String> = None;
-        let mut prefix_map = None;
 
         configure.arg(os);
 
@@ -455,7 +454,10 @@ impl Build {
             configure.env("CC", cc_env);
             let path = compiler.path().to_str().ok_or("compiler path")?;
 
-            // Debug info records the build directory; remap it if the compiler can.
+            // Debug info records the build directory; remap it if the compiler
+            // can. Configure's flags are embedded in libcrypto as
+            // OpenSSL_version(OPENSSL_CFLAGS), which would put the directory back,
+            // so they are left out with no-buildinfo-cflags (OpenSSL 4.2+).
             let dir = fs::canonicalize(&inner_dir).ok();
             if let Some(dir) = dir.as_deref().and_then(Path::to_str) {
                 let flag = format!("-ffile-prefix-map={dir}=.");
@@ -464,7 +466,7 @@ impl Build {
                     .all(|c| c.is_ascii_alphanumeric() || "/._+-".contains(c))
                     && cc.is_flag_supported(&flag).unwrap_or(false)
                 {
-                    prefix_map = Some(flag);
+                    configure.arg("no-buildinfo-cflags").arg(flag);
                 }
             }
 
@@ -680,17 +682,6 @@ impl Build {
                 .current_dir(&inner_dir);
             self.run_command(install, "installing OpenSSL")?;
         } else {
-            // GNU make reads GNUmakefile in preference to Makefile, including in
-            // the recursive `$(MAKE)` calls that `build_libs` makes.
-            let mut gnumakefile = String::from("include Makefile\n");
-            // Not via Configure, whose flags are embedded in libcrypto. A
-            // make-time CPPFLAGS is not, because CPPFLAGS_Q is fixed by Configure.
-            if let Some(ref flag) = prefix_map {
-                gnumakefile.push_str(&format!("CPPFLAGS += {flag}\n"));
-            }
-            let path = inner_dir.join("GNUmakefile");
-            fs::write(&path, gnumakefile).map_err(|e| format!("{}: {e}", path.display()))?;
-
             let mut depend = self.cmd_make()?;
             depend.arg("depend").current_dir(&inner_dir);
             self.run_command(depend, "building OpenSSL dependencies")?;
