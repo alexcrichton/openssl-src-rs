@@ -446,7 +446,19 @@ impl Build {
         if !target.contains("msvc") {
             let mut cc = cc::Build::new();
             cc.target(target).host(host).warnings(false).opt_level(2);
-            let compiler = cc.get_compiler();
+            let mut compiler = cc.get_compiler();
+            // With Cargo's `trim-paths`, `cc` adds prefix maps that name the
+            // very directories they hide, and OpenSSL embeds its compiler
+            // flags in libcrypto as OpenSSL_version(OPENSSL_CFLAGS). OpenSSL's
+            // sources are compiled by relative path, so only debug info needs
+            // the maps.
+            let has_debug_info = compiler
+                .args()
+                .iter()
+                .any(|arg| arg.to_string_lossy().starts_with("-g"));
+            if !has_debug_info {
+                compiler = cc.inherit_trim_paths(false).get_compiler();
+            }
             let mut cc_env = compiler.cc_env();
             if cc_env.is_empty() {
                 cc_env = compiler.path().to_path_buf().into_os_string();
