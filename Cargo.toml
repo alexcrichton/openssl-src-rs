@@ -133,6 +133,18 @@ force-engine = []
 ktls = []
 # Disable DSO API support
 no-dso = []
+# Leave out ML-DSA, the post-quantum signature algorithm of FIPS 204.
+no-ml-dsa = []
+# Leave out ML-KEM, the post-quantum key encapsulation of FIPS 203, and with it hybrid key exchange
+# in TLS 1.3.
+no-ml-kem = []
+# Leave out QUIC. TLS and DTLS stay.
+no-quic = []
+# Leave out SLH-DSA, the post-quantum signature algorithm of FIPS 205.
+no-slh-dsa = []
+# Leave out SM2, a Chinese elliptic curve algorithm. On aarch64 its precomputed table alone takes
+# 512 KiB of a program.
+no-sm2 = []
 
 [workspace]
 members = ['testcrate']
