@@ -13,14 +13,8 @@ name = 'package'
 required-features = ['package']
 
 [features]
+default = ['openssl-src/default']
 package = ['tar', 'flate2']
-no-algorithms = [
-  'openssl-src/no-ml-dsa',
-  'openssl-src/no-ml-kem',
-  'openssl-src/no-quic',
-  'openssl-src/no-slh-dsa',
-  'openssl-src/no-sm2',
-]
 
 [build-dependencies]
-openssl-src = { path = ".." }
+openssl-src = { path = "..", default-features = false }

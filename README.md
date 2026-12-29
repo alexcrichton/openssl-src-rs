@@ -23,18 +23,18 @@ The crate versions follow the `X.Y.Z+B` pattern:
 ## Leaving algorithms out
 
 The linker cannot drop algorithms that a program never uses, because OpenSSL's
-default provider refers to all of them. The features `no-ml-dsa`, `no-ml-kem`,
-`no-quic`, `no-slh-dsa` and `no-sm2` pass the option of the same name to
-OpenSSL's `Configure`. A program that gets this crate through `openssl-sys`
-selects them with a build dependency of its own, and Cargo joins the features:
+default provider refers to all of them. The features `ml-dsa`, `ml-kem`,
+`quic`, `slh-dsa` and `sm2` are on by default. Without one of them, OpenSSL is
+built without that algorithm. To choose, turn the default features off and name
+the ones to keep:
 
 ```toml
 [build-dependencies]
-openssl-src = { version = "400", features = ["no-quic", "no-sm2"] }
+openssl-src = { version = "400", default-features = false, features = ["ml-kem"] }
 ```
 
-The choice holds for every crate in the build, so it belongs in the final
-program and not in a library.
+Cargo joins the features of every crate in the build, so an algorithm is left
+out only if no crate asks for it or for the default features.
 
 ## Windows MSVC Assembly
 
