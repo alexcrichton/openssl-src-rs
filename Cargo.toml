@@ -109,7 +109,7 @@ exclude = [
 ]
 
 [features]
-default = []
+default = ['ml-dsa', 'ml-kem', 'quic', 'slh-dsa', 'sm2']
 # Enables compilation of the legacy provider, which must be loaded at runtime to use various
 # uncommon or insecure algorithms.
 legacy = []
@@ -133,6 +133,18 @@ force-engine = []
 ktls = []
 # Disable DSO API support
 no-dso = []
+# Enables ML-DSA, the post-quantum signature algorithm of FIPS 204.
+ml-dsa = []
+# Enables ML-KEM, the post-quantum key encapsulation of FIPS 203, and with it hybrid key exchange
+# in TLS 1.3.
+ml-kem = []
+# Enables QUIC. TLS and DTLS do not need it.
+quic = []
+# Enables SLH-DSA, the post-quantum signature algorithm of FIPS 205.
+slh-dsa = []
+# Enables SM2, a Chinese elliptic curve algorithm. On aarch64 its precomputed table alone takes
+# 512 KiB of a program.
+sm2 = []
 
 [workspace]
 members = ['testcrate']

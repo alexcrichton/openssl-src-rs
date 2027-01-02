@@ -12,4 +12,5 @@ cargo test --manifest-path "$testcrate_dir/Cargo.toml" --target $target -vvv --r
 
 if [ "$1" = "x86_64-unknown-linux-gnu" ]; then
     cargo test --manifest-path "$testcrate_dir/Cargo.toml" --target $target -vvv --all-features
+    cargo test --manifest-path "$testcrate_dir/Cargo.toml" --target $target -vvv --no-default-features
 fi

@@ -221,6 +221,26 @@ impl Build {
             }
         }
 
+        if cfg!(not(feature = "ml-dsa")) {
+            configure.arg("no-ml-dsa");
+        }
+
+        if cfg!(not(feature = "ml-kem")) {
+            configure.arg("no-ml-kem");
+        }
+
+        if cfg!(not(feature = "quic")) {
+            configure.arg("no-quic");
+        }
+
+        if cfg!(not(feature = "slh-dsa")) {
+            configure.arg("no-slh-dsa");
+        }
+
+        if cfg!(not(feature = "sm2")) {
+            configure.arg("no-sm2");
+        }
+
         if cfg!(not(feature = "legacy")) {
             configure.arg("no-legacy");
         }
